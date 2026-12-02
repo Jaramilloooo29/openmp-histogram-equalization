@@ -1,0 +1,17 @@
+# Binarios compilados
+bin/
+*.exe
+*.out
+*.o
+
+# Salidas generadas por ejecuciones
+*_secuencial_.jpg
+*_paralelo_.jpg
+*_histo.csv
+EscalaGrises_*
+grises.jpg
+
+# Sistema operativo y editores
+.vscode/
+.DS_Store
+Thumbs.db
