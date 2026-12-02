@@ -18,29 +18,23 @@ Implementación y análisis comparativo de rendimiento de la **ecualización de 
 
 ## Resultados de rendimiento (20 hilos)
 
-Las pruebas se ejecutaron comparando la implementación secuencial contra el bloque paralelo en un procesador con 20 hilos lógicos:
-
 | Imagen | Resolución | Píxeles | Secuencial | Paralelo (OpenMP) | Speedup | Eficiencia | Overhead |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `imaGray_3.jpg` | `5723 × 3815` | 21,833,245 | `0.0670 s` | `0.0070 s` | **9.57×** | `47.86%` | `0.00365 s` |
 | `Imagen4.jpg` | `3072 × 4608` | 14,155,776 | `0.0310 s` | `0.0020 s` | **15.50×** | `77.50%` | `0.00045 s` |
 
-> En imágenes de alta resolución el paralelismo con OpenMP reduce drásticamente el tiempo de cómputo; en imágenes pequeñas el costo de creación y sincronización de hilos puede superar al enfoque secuencial.
+> En imágenes de alta resolución OpenMP reduce drásticamente el tiempo de cómputo; en imágenes pequeñas el costo de crear y sincronizar hilos puede superar al enfoque secuencial.
 
 ---
 
-## Cómo funciona el algoritmo
+## Resumen del algoritmo
 
-1. **Carga y conversión a escala de grises:** Lee imágenes JPG/PNG mediante `stb_image.h`. Si la entrada tiene 3 canales (RGB), calcula la luminancia por píxel con $Y = 0.30R + 0.59G + 0.11B$.
-2. **Histograma y CDF:** Cuenta frecuencias en $L = 256$ niveles y calcula la función de distribución acumulada (CDF) y su mínimo no nulo ($\text{cdf}_{\min}$).
-3. **Transformación de ecualización:** Mapea cada nivel de intensidad mediante:
+1. **Carga y conversión a grises:** Lee imágenes JPG/PNG con `stb_image.h`. Si la imagen tiene 3 o más canales, convierte a luminancia mediante $Y = 0.30R + 0.59G + 0.11B$.
+2. **Histograma y CDF:** Calcula frecuencias en $L = 256$ niveles, la distribución acumulada (CDF) y su mínimo no nulo ($\text{cdf}_{\min}$).
+3. **Transformación de ecualización:**
    $$\text{eqCDF}[i] = \text{round}\left(\frac{\text{CDF}[i] - \text{cdf}_{\min}}{N - \text{cdf}_{\min}} \cdot (L - 2) + 1\right)$$
-4. **Paralelización con OpenMP:**
-   * `#pragma omp parallel num_threads(numProcs)` sobre un único bloque paralelo.
-   * `#pragma omp for reduction(+:histograma[:L])` para evitar condiciones de carrera al acumular frecuencias.
-   * `#pragma omp single` y `#pragma omp barrier` para el cálculo secuencial del CDF y sincronización entre etapas.
-   * `#pragma omp for reduction(min:cdf_min)` y `#pragma omp for private(division)` para el mínimo global y la tabla de mapeo.
-5. **Exportación:** Genera las imágenes ecualizadas (`*_secuencial_.jpg`, `*_paralelo_.jpg`) y los histogramas/CDF en CSV (`*_histo.csv`) para verificación exacta entre ambos métodos.
+4. **Paralelización con OpenMP:** Un solo bloque `#pragma omp parallel` con `reduction(+:histograma[:L])`, `omp single` para el CDF y `reduction(min:cdf_min)`. Consulta la explicación detallada en [`src/README.md`](src/README.md).
+5. **Salidas:** Genera las imágenes ecualizadas (`*_secuencial_.jpg`, `*_paralelo_.jpg`) y sus histogramas/CDF en CSV (`*_histo.csv`).
 
 ---
 
@@ -53,12 +47,32 @@ Las pruebas se ejecutaron comparando la implementación secuencial contra el blo
 ```bash
 make
 ./bin/eq_hist samples/imaGray_3.jpg
+./bin/eq_hist samples/Imagen4.jpg
 ```
 
 ### Compilación manual
 ```bash
-gcc -O2 -fopenmp -Iinclude src/Proyecto.c -o bin/eq_hist -lm
+gcc -O2 -Wall -fopenmp -Iinclude src/Proyecto.c -o bin/eq_hist -lm
 ./bin/eq_hist samples/imaGray_3.jpg
+```
+
+### Ejemplo de salida
+```text
+Info Imagen:
+	> Archivo: imaGray_3.jpg
+	> Ancho: 5723
+	> Alto: 3815
+	> Canales: 1
+	> Tamano imagen: 21833245
+
+Tiempos:
+	> Tiempo secuencial: 0.067000150680542 s
+	> Tiempo paralelo:   0.006999969482422 s
+
+Metricas:
+	> Procesadores: 20
+	> El speedup es:   9.571491825613078
+	> La eficiencia es: 0.478574591280654
 ```
 
 ---
@@ -68,10 +82,12 @@ gcc -O2 -fopenmp -Iinclude src/Proyecto.c -o bin/eq_hist -lm
 ```text
 openmp-histogram-equalization/
 ├── Makefile                               # Automatización de compilación y limpieza
-├── src/Proyecto.c                         # Código fuente (secuencial + OpenMP)
+├── src/
+│   ├── Proyecto.c                         # Implementación secuencial y paralela (OpenMP)
+│   └── README.md                          # Explicación técnica del código y directivas OpenMP
 ├── include/stb-master/                    # Cabeceras stb_image.h y stb_image_write.h
-├── samples/                               # Imágenes de prueba originales
-├── media/                                 # Capturas antes/después del README
+├── samples/                               # Imágenes originales de prueba
+├── media/                                 # Comparativas antes/después optimizadas
 └── docs/reporte-ecualizacion-openmp.pdf   # Reporte técnico completo
 ```
 
@@ -79,7 +95,8 @@ openmp-histogram-equalization/
 
 ## Documentación
 
-El análisis detallado de implementación, gráficas de histogramas y conclusiones está disponible en [`docs/reporte-ecualizacion-openmp.pdf`](docs/reporte-ecualizacion-openmp.pdf).
+* **Explicación del código y OpenMP:** [`src/README.md`](src/README.md)
+* **Reporte técnico completo:** [`docs/reporte-ecualizacion-openmp.pdf`](docs/reporte-ecualizacion-openmp.pdf)
 
 ---
 
