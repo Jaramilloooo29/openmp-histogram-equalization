@@ -8,9 +8,9 @@ all: $(TARGET)
 
 $(TARGET):$(SRC)
 	@mkdir -p bin
-	$(CC) $(CFLAGS)$(SRC) -o $(TARGET)$(LDFLAGS)
+	$(CC)$(CFLAGS) $(SRC) -o$(TARGET) $(LDFLAGS)
 
-run: $(TARGET)
+run:$(TARGET)
 	./$(TARGET)$(IMG)
 
 clean:

@@ -31,8 +31,10 @@ Implementación y análisis comparativo de rendimiento de la **ecualización de 
 
 1. **Carga y conversión a grises:** Lee imágenes JPG/PNG con `stb_image.h`. Si la imagen tiene 3 o más canales, convierte a luminancia mediante $Y = 0.30R + 0.59G + 0.11B$.
 2. **Histograma y CDF:** Calcula frecuencias en $L = 256$ niveles, la distribución acumulada (CDF) y su mínimo no nulo ($\text{cdf}_{\min}$).
-3. **Transformación de ecualización:**
-   $$\text{eqCDF}[i] = \text{round}\left(\frac{\text{CDF}[i] - \text{cdf}_{\min}}{N - \text{cdf}_{\min}} \cdot (L - 2) + 1\right)$$
+3. **Transformación de ecualización:** Mapea cada nivel de intensidad mediante:
+
+   $$\mathrm{eqCDF}[i] = \mathrm{round}\left(\frac{\mathrm{CDF}[i] - \mathrm{cdf}_{\min}}{N - \mathrm{cdf}_{\min}} \cdot (L - 2) + 1\right)$$
+
 4. **Paralelización con OpenMP:** Un solo bloque `#pragma omp parallel` con `reduction(+:histograma[:L])`, `omp single` para el CDF y `reduction(min:cdf_min)`. Consulta la explicación detallada en [`src/README.md`](src/README.md).
 5. **Salidas:** Genera las imágenes ecualizadas (`*_secuencial_.jpg`, `*_paralelo_.jpg`) y sus histogramas/CDF en CSV (`*_histo.csv`).
 
@@ -59,20 +61,20 @@ gcc -O2 -Wall -fopenmp -Iinclude src/Proyecto.c -o bin/eq_hist -lm
 ### Ejemplo de salida
 ```text
 Info Imagen:
-	> Archivo: imaGray_3.jpg
-	> Ancho: 5723
-	> Alto: 3815
-	> Canales: 1
-	> Tamano imagen: 21833245
+  > Archivo: imaGray_3.jpg
+  > Ancho: 5723
+  > Alto: 3815
+  > Canales: 1
+  > Tamano imagen: 21833245
 
 Tiempos:
-	> Tiempo secuencial: 0.067000150680542 s
-	> Tiempo paralelo:   0.006999969482422 s
+  > Tiempo secuencial: 0.067000150680542 s
+  > Tiempo paralelo:   0.006999969482422 s
 
 Metricas:
-	> Procesadores: 20
-	> El speedup es:   9.571491825613078
-	> La eficiencia es: 0.478574591280654
+  > Procesadores: 20
+  > El speedup es:   9.571491825613078
+  > La eficiencia es: 0.478574591280654
 ```
 
 ---
