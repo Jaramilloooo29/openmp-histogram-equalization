@@ -33,7 +33,9 @@ Implementación y análisis comparativo de rendimiento de la **ecualización de 
 2. **Histograma y CDF:** Calcula frecuencias en $L = 256$ niveles, la distribución acumulada (CDF) y su mínimo no nulo ($\text{cdf}_{\min}$).
 3. **Transformación de ecualización:** Mapea cada nivel de intensidad mediante:
 
-   $$\mathrm{eqCDF}[i] = \mathrm{round}\left(\frac{\mathrm{CDF}[i] - \mathrm{cdf}_{\min}}{N - \mathrm{cdf}_{\min}} \cdot (L - 2) + 1\right)$$
+$$
+\mathrm{eqCDF}[i] = \mathrm{round}\left(\frac{\mathrm{CDF}[i] - \mathrm{cdf}_{\min}}{N - \mathrm{cdf}_{\min}} \cdot (L - 2) + 1\right)
+$$
 
 4. **Paralelización con OpenMP:** Un solo bloque `#pragma omp parallel` con `reduction(+:histograma[:L])`, `omp single` para el CDF y `reduction(min:cdf_min)`. Consulta la explicación detallada en [`src/README.md`](src/README.md).
 5. **Salidas:** Genera las imágenes ecualizadas (`*_secuencial_.jpg`, `*_paralelo_.jpg`) y sus histogramas/CDF en CSV (`*_histo.csv`).
